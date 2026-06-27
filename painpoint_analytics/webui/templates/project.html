@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ project.name }} - 数据录入</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    padding: 30px 20px;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .topbar h1 { font-size: 24px; font-weight: 800; }
+  .topbar .meta { font-size: 13px; color: #888; }
+  .topbar .back { color: #1a1a4e; text-decoration: none; font-size: 14px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .card h2 { font-size: 16px; margin-bottom: 16px; color: #1a1a4e; display:flex; align-items:center; gap:8px; }
+
+  /* Form */
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: #555; margin-bottom: 4px; }
+  .form-group input, .form-group textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: #1a1a4e;
+    box-shadow: 0 0 0 3px rgba(26,26,78,0.1);
+  }
+  .form-group textarea { min-height: 200px; resize: vertical; }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-group { flex: 1; }
+
+  .btn {
+    padding: 10px 24px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: #1a1a4e; color: #fff; }
+  .btn-primary:hover { background: #2a2a6e; }
+  .btn-success { background: #27ae60; color: #fff; }
+  .btn-success:hover { background: #2ecc71; }
+  .btn-danger { background: #e74c3c; color: #fff; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .toast {
+    padding: 12px 18px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    display: none;
+  }
+  .toast.success { display: block; background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+  .toast.error { display: block; background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+  .toast.info { display: block; background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+
+  /* Stats */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat-item { text-align: center; padding: 14px; background: #f8f9fc; border-radius: 8px; }
+  .stat-item .num { font-size: 28px; font-weight: 800; color: #1a1a4e; }
+  .stat-item .lbl { font-size: 12px; color: #888; }
+
+  /* Comments */
+  .comment-list { max-height: 400px; overflow-y: auto; }
+  .comment-item {
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .comment-item:last-child { border-bottom: none; }
+  .comment-item .text { flex: 1; color: #444; }
+  .comment-item .likes { color: #888; font-size: 12px; white-space: nowrap; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; }
+  .badge-info { background: #d1ecf1; color: #0c5460; }
+
+  .help-text { font-size: 12px; color: #aaa; margin-top: 4px; }
+  .example-box {
+    background: #f8f9fc;
+    border: 1px dashed #ddd;
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: #888;
+    margin-top: 8px;
+    white-space: pre-line;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div>
+      <a href="/" class="back">← 返回项目列表</a>
+      <h1>{{ project.name }}</h1>
+      <div class="meta">品类：{{ project.category or '未分类' }} · 客户：{{ project.client_name or '无' }} · ID: {{ project.id }}</div>
+    </div>
+    <div>
+      <a href="/project/{{ project.id }}" class="btn btn-sm" style="background:#eee;">刷新</a>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="grid">
+    <!-- 左侧：录入表单 -->
+    <div>
+      <!-- 单条录入 -->
+      <div class="card" style="margin-bottom:16px;">
+        <h2>✏️ 单条录入</h2>
+        <div class="form-group">
+          <label>评论内容</label>
+          <input type="text" id="singleContent" placeholder="粘贴或输入单条评论">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>点赞数</label>
+            <input type="number" id="singleLikes" value="0" min="0">
+          </div>
+          <div class="form-group">
+            <label>来源</label>
+            <input type="text" id="singleSource" placeholder="笔记ID（可选）">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addComment()">➕ 添加评论</button>
+      </div>
+
+      <!-- 批量粘贴 -->
+      <div class="card">
+        <h2>📋 批量粘贴</h2>
+        <div class="form-group">
+          <label>批量粘贴评论</label>
+          <textarea id="batchText" placeholder="每行一条评论&#10;支持格式：&#10;1. 纯文本：评论内容&#10;2. 文本,点赞数：质量太差了,35"></textarea>
+        </div>
+        <div class="form-group">
+          <label>默认点赞数</label>
+          <input type="number" id="batchLikes" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>来源（统一设置）</label>
+          <input type="text" id="batchSource" placeholder="笔记ID（可选）">
+        </div>
+        <button class="btn btn-success" onclick="batchAdd()">📥 批量导入</button>
+        <div class="help-text">支持 CSV 格式：`内容,点赞数`，每行一条。纯文本则使用统一点赞数。</div>
+        <div class="example-box">示例：<br>用了三天就坏了,45<br>猫根本不喝,38<br>漏水漏了一地,67<br>噪音太大晚上睡不着,73</div>
+      </div>
+
+      <!-- 采集指南 -->
+      <div class="card" style="margin-top:16px;">
+        <h2>🕷️ 社交媒体采集指南</h2>
+        <div style="font-size:13px; color:#666; line-height:1.8;">
+          <p><strong>Chrome 扩展推荐：</strong></p>
+          <p>1. <strong>Web Scraper</strong> — 可视化选择元素，支持翻页，可导出 CSV</p>
+          <p>2. <strong>Simplescraper</strong> — 一键抓取小红书/B站评论区</p>
+          <p style="margin-top:8px;"><strong>导出后的 CSV</strong> 也可以直接在命令行导入：</p>
+          <p><code style="background:#f0f2f5; padding:2px 8px; border-radius:3px; font-size:12px;">python cli.py import data.csv 项目ID</code></p>
+          <p style="margin-top:8px; color:#999; font-size:12px;">⚠️ 各平台有反爬机制，请合理控制采集频率，遵守平台规则。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：统计 & 评论列表 -->
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <h2>📊 数据概览</h2>
+        <div class="stat-grid">
+          <div class="stat-item">
+            <div class="num" id="statTotal">{{ stats.total_comments }}</div>
+            <div class="lbl">总评论</div>
+          </div>
+          <div class="stat-item">
+            <div class="num" id="statValid">{{ stats.valid_comments }}</div>
+            <div class="lbl">有效评论</div>
+          </div>
+          <div class="stat-item">
+            <div class="num" id="statPains">{{ stats.total_pain_points }}</div>
+            <div class="lbl">痛点数</div>
+          </div>
+        </div>
+        {% if stats.dimension_distribution %}
+        <div style="font-size:13px; color:#666;">
+          <strong>维度分布：</strong>
+          {% for d in stats.dimension_distribution[:4] %}
+          <span class="badge badge-info">{{ d.dimension }} {{ d.cnt }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="/?analyze={{ project.id }}" class="btn btn-primary btn-sm" onclick="event.preventDefault(); window.open('http://localhost:5000/?analyze={{ project.id }}','_blank')">🤖 AI 分析</a>
+          <a href="/?report={{ project.id }}" class="btn btn-sm" style="background:#0f3460; color:#fff;" onclick="event.preventDefault(); window.open('http://localhost:5000/?report={{ project.id }}','_blank')">📄 生成报告</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>💬 已录入评论（{{ comments|length }}条）</h2>
+        <div class="comment-list">
+          {% if comments %}
+            {% for c in comments %}
+            <div class="comment-item">
+              <span class="text">{{ c.content[:60] }}{% if c.content|length > 60 %}…{% endif %}</span>
+              <span class="likes">👍 {{ c.likes }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div style="text-align:center; padding:40px; color:#ccc;">
+              <div style="font-size:32px;">📝</div>
+              <p>暂无评论，请在左侧录入</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+async function apiPost(url, data) {
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return await resp.json();
+}
+
+async function addComment() {
+  const content = document.getElementById('singleContent').value.trim();
+  if (!content) { showToast('请输入评论内容', 'error'); return; }
+  const likes = parseInt(document.getElementById('singleLikes').value) || 0;
+  const source = document.getElementById('singleSource').value.trim();
+
+  const result = await apiPost('/api/project/{{ project.id }}/add_comment', {
+    content, likes, source
+  });
+  if (result.success) {
+    showToast('✅ 评论已添加', 'success');
+    document.getElementById('singleContent').value = '';
+    refreshStats();
+  } else {
+    showToast('❌ ' + (result.error || '添加失败'), 'error');
+  }
+}
+
+async function batchAdd() {
+  const text = document.getElementById('batchText').value.trim();
+  if (!text) { showToast('请输入评论内容', 'error'); return; }
+  const defaultLikes = parseInt(document.getElementById('batchLikes').value) || 0;
+  const source = document.getElementById('batchSource').value.trim();
+
+  const result = await apiPost('/api/project/{{ project.id }}/batch_add', {
+    text, default_likes: defaultLikes, source
+  });
+  if (result.success) {
+    showToast(`✅ 成功导入 ${result.imported} 条${result.skipped > 0 ? `，去重跳过 ${result.skipped} 条` : ''}`, 'success');
+    document.getElementById('batchText').value = '';
+    refreshStats();
+  } else {
+    showToast('❌ ' + (result.error || '导入失败'), 'error');
+  }
+}
+
+async function refreshStats() {
+  const resp = await fetch('/api/project/{{ project.id }}/stats');
+  const data = await resp.json();
+  document.getElementById('statTotal').textContent = data.stats.total_comments;
+  document.getElementById('statValid').textContent = data.stats.valid_comments;
+  document.getElementById('statPains').textContent = data.stats.total_pain_points;
+
+  // 刷新评论列表
+  const commentsResp = await fetch('/project/{{ project.id }}?partial=1');
+  // 简单处理：刷新页面
+  setTimeout(() => { location.reload(); }, 1000);
+}
+</script>
+</body>
+</html>
